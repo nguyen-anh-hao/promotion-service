@@ -1,40 +1,41 @@
-# Promotion Service (`promotion-service`)
+# promotion-service
 
-> **Event-Driven Rewards, Fee Discount Vouchers & Gamification Engine** built with Node.js & TypeScript.
+## Purpose
 
----
+Owns incentives: VIP fee tiers, voucher redemption, a demo faucet and the trading leaderboard. It is deliberately off the critical trading path and never blocks an order. It does not move real money, book fees or enforce rebates at settlement.
 
-## 1. Primary Responsibility
-The Promotion Service manages user incentives without impacting the critical trading path:
-- Calculates fee discounts based on user tier or active voucher codes.
-- Tracks user trading volume quests and issues cashback rewards.
-- Provides eventual consistency: promotions never block order matching.
+## Domain knowledge
 
----
+Fee tiers define maker and taker rates by thirty-day volume. The base tier is eight and ten basis points, the middle tier is four and eight, and the top tier pays makers a one basis point rebate while charging takers six.
 
-## 2. Boundaries & I/O
-- **Ingress:** Called by `api-gateway` (`/promotions/apply`, `/promotions/vouchers`).
-- **Events (Target):** Subscribes to `TradeExecuted` events to accumulate quest progress.
-- **Tracing:** OpenTelemetry distributed tracing enabled via `tracing.js`.
+Volume is currently derived from the account identifier rather than real trading history, which makes the demo deterministic but not economically meaningful. A rebate is a negative fee, so consumers must support negative rates rather than assuming a floor of zero.
 
----
+Vouchers live in Redis hashes and fall back to two static demo codes. Redemption reports a credited amount and a reason but does not mark the code as used, so the same voucher can be redeemed repeatedly. The faucet endpoint returns a credit acknowledgement without contacting any balance service, which makes it a demo tool rather than a funding path.
 
-## 3. Quick Start (Run in 2 minutes)
+The leaderboard is a Redis sorted set scored by volume, with deterministic mock rows when Redis is empty or unavailable. Every result is advisory: the order path caches fee rates and keeps working when this service is down.
 
-```bash
-npm install
-npm run build
-npm start
-```
+## Decisions and consequences
 
----
+**Stateless service with optional Redis.** No business state is kept in process memory, and missing Redis degrades to static demo behavior. That keeps local development easy but means vouchers and leaderboard entries are not durable without Redis.
 
-## 4. Engineering Roadmap (Event-Driven Stream Processing)
+**Deterministic policy functions.** Fee tiers are pure functions of an input, which makes tests and demos reproducible. The cost is that the current volume input is synthetic and must be replaced before production use.
 
-| Version | Phase | Optimization Target & Stream Processing Problem |
-| :--- | :--- | :--- |
-| **v1.0.0** *(Current)* | **Baseline REST Service** | Express/TypeScript HTTP endpoints for voucher validation and discount calculation. |
-| **v1.1.0** | **Asynchronous Event Ingestion** | Consume trade execution streams from Kafka via `kafkajs`. Idempotent quest progress updates using Redis HyperLogLog / Bitmaps. |
-| **v1.2.0** | **High-Performance Voucher Rules Engine** | Implement compiled rule trees (using RETE algorithm or WASM-based rule evaluator) to evaluate complex tiered discount conditions in under 100 microseconds. |
-| **v2.0.0** | **Real-Time Streaming State Machine** | Transition to stateful stream processing (Flink or Redis Streams state machine) to power real-time trading leaderboards and zero-latency flash rewards. |
+**Advisory fee policy with caller-side caching.** The hot path caches rates for sixty seconds instead of calling this service for every order. This protects availability, at the price of up to a minute of stale pricing after a tier change.
 
+**Eventual consistency by design.** Promotions never participate in a transaction with orders or settlement. The benefit is isolation from trading failures; the cost is that rewards and tiers can lag reality.
+
+## Operations and known limits
+
+The service listens on port 8084 and needs Redis for real vouchers and leaderboard data; without it, static tiers, demo vouchers and mock rows are returned. Redemption is not idempotent and does not consume inventory, so it cannot be used as a financial control. The faucet must not be exposed publicly as a source of funds.
+
+Fee tiers are read by the order path but never verified at settlement, so a stale cache can temporarily charge the wrong rate. Leaderboard volume is recorded best effort and ignored on Redis errors. Logs and metrics are the only audit trail for redemptions today.
+
+The fee model includes a rebate tier, so any consumer that clamps fees at zero will silently overcharge the top tier. The leaderboard falls back to mock accounts whenever the sorted set is empty, which can look like real data in a dashboard.
+
+## Future direction
+
+Business: real quest progress, cashback and referral programs are the intended direction; none are implemented.
+
+Technical: consume trade events to accumulate volume, add a rules engine for tiered discounts, and move leaderboards to a streaming state store. Voucher redemption needs idempotency and inventory before it can carry value.
+
+Boundaries: fee policy could move into a pricing service if rate logic outgrows deterministic tiers.

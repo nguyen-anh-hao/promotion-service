@@ -1,0 +1,154 @@
+openapi: 3.0.3
+info:
+  title: Promotion Service API
+  version: 1.0.0
+  description: >-
+    Internal incentives API: fee tiers, vouchers, a demo faucet and the
+    leaderboard. Results are advisory and never block trading.
+  license: { name: Proprietary }
+servers:
+  - url: http://localhost:8084
+security: []
+
+tags:
+  - name: Fees
+  - name: Incentives
+  - name: Operations
+
+paths:
+  /health:
+    get:
+      tags: [Operations]
+      summary: Liveness probe
+      responses:
+        '200':
+          description: Process is alive
+          content:
+            application/json:
+              schema: { type: object, properties: { status: { type: string, example: ok } } }
+
+  /fee-tiers:
+    get:
+      tags: [Fees]
+      summary: Maker/taker schedule for an account
+      parameters:
+        - { name: account_id, in: query, schema: { type: integer, format: int64, example: 1001 } }
+      responses:
+        '200':
+          description: Fee tier
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FeeTier' }
+
+  /leaderboard:
+    get:
+      tags: [Incentives]
+      summary: Volume leaderboard
+      responses:
+        '200':
+          description: Leaderboard rows
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LeaderboardResponse' }
+
+  /redeem-voucher:
+    post:
+      tags: [Incentives]
+      summary: Redeem a voucher code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RedeemRequest' }
+      responses:
+        '200':
+          description: Redemption result; invalid codes return success=false
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RedeemResponse' }
+
+  /faucet:
+    post:
+      tags: [Incentives]
+      summary: Demo faucet acknowledgement (does not credit a balance here)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FaucetRequest' }
+      responses:
+        '200':
+          description: Faucet acknowledgement
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FaucetResponse' }
+
+components:
+  schemas:
+    FeeTier:
+      type: object
+      example:
+        volume_30d: "5000000"
+        current_tier: VIP1
+        maker_fee: "0.0004"
+        taker_fee: "0.0008"
+      properties:
+        volume_30d: { type: string }
+        current_tier: { type: string }
+        maker_fee: { type: string, description: Negative values are maker rebates }
+        taker_fee: { type: string }
+
+    LeaderboardEntry:
+      type: object
+      example:
+        account_id: 1001
+        name: bot-alpha
+        roi: "0.12"
+        volume: "12000000"
+        rank: 1
+      properties:
+        account_id: { type: integer, format: int64 }
+        name: { type: string }
+        roi: { type: string }
+        volume: { type: string }
+        rank: { type: integer }
+
+    LeaderboardResponse:
+      type: object
+      properties:
+        entries:
+          type: array
+          items: { $ref: '#/components/schemas/LeaderboardEntry' }
+
+    RedeemRequest:
+      type: object
+      example: { account_id: 1001, voucher_code: WELCOME50 }
+      properties:
+        account_id: { type: integer, format: int64 }
+        voucher_code: { type: string }
+
+    RedeemResponse:
+      type: object
+      example:
+        success: true
+        credited_amount: "50000"
+        reason: ""
+      properties:
+        success: { type: boolean }
+        credited_amount: { type: string }
+        reason: { type: string }
+
+    FaucetRequest:
+      type: object
+      example: { account_id: 1001, amount: "100000" }
+      properties:
+        account_id: { type: integer, format: int64 }
+        amount: { type: string, default: "100000" }
+
+    FaucetResponse:
+      type: object
+      example: { success: true, account_id: 1001, credited_amount: "100000" }
+      properties:
+        success: { type: boolean }
+        account_id: { type: integer, format: int64 }
+        credited_amount: { type: string }

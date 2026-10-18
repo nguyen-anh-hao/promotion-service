@@ -1,0 +1,15 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: promotion-service
+  description: Advisory fee tiers, vouchers, demo faucet and the volume leaderboard.
+  annotations:
+    github.com/project-slug: nguyen-anh-hao/promotion-service
+  tags: [typescript, incentives]
+spec:
+  type: service
+  lifecycle: experimental
+  owner: nguyen-anh-hao
+  system: trading-exchange
+  dependsOn:
+    - resource:redis
