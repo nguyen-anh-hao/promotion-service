@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { tierLookups } from '../metrics/registry';
 
 export interface FeeTier {
   volume_30d: string;
@@ -15,6 +16,7 @@ export interface FeeTier {
 @Injectable()
 export class TierService {
   getFeeTiers(accountId: number): FeeTier {
+    tierLookups.inc();
     const volume = accountId * 100000;
     let currentTier = 'VIP0';
     let makerFee = '0.0008';

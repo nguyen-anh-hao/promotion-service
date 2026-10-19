@@ -1,8 +1,5 @@
 import { Controller, Get, Res } from '@nestjs/common';
-import { collectDefaultMetrics, Registry } from 'prom-client';
-
-const registry = new Registry();
-collectDefaultMetrics({ register: registry });
+import { registry } from './registry';
 
 @Controller()
 export class MetricsController {
