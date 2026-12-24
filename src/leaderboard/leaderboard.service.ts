@@ -16,10 +16,6 @@ const MOCK: LeaderboardRow[] = [
   { account_id: 3, name: 'bot-gamma', roi: '0.03', volume: '5000000', rank: 3 },
 ];
 
-/**
- * Trading leaderboard backed by a Redis sorted set (`lb:volume`, score =
- * 30-day volume). Falls back to deterministic mock rows when Redis is absent.
- */
 @Injectable()
 export class LeaderboardService {
   constructor(@Inject(REDIS) private readonly redis: Redis | null) {}

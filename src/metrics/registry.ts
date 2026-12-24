@@ -6,12 +6,8 @@ import {
   collectDefaultMetrics,
 } from 'prom-client';
 
-/**
- * One registry shared by the default Node metrics, the HTTP interceptor and the
- * business counters. Keeping it in a module (rather than creating a registry in
- * the controller) is what makes `http_requests_total` and the baseline
- * `trading_promotion_errors_total` visible on /metrics.
- */
+/** One registry shared by default Node metrics, the HTTP interceptor and business counters,
+* so `http_requests_total` and `trading_promotion_errors_total` appear on /metrics. */
 export const registry = new Registry();
 collectDefaultMetrics({ register: registry });
 

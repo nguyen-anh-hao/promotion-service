@@ -13,10 +13,8 @@ import {
   promotionErrors,
 } from './registry';
 
-/**
- * RED metrics for every Nest route. The interceptor intentionally records after
- * the response finishes so `statusCode` reflects exception filters as well.
- */
+/** RED metrics for every Nest route; recorded after the response finishes so `statusCode`
+* also reflects exception filters. */
 @Injectable()
 export class HttpMetricsInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {

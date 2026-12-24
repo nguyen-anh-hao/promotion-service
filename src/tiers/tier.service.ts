@@ -8,11 +8,6 @@ export interface FeeTier {
   taker_fee: string;
 }
 
-/**
- * Computes VIP fee tiers from 30-day rolling volume. In production the volume
- * is read from the settlement service; here it is derived from the account id
- * so the demo returns deterministic tiers.
- */
 @Injectable()
 export class TierService {
   getFeeTiers(accountId: number): FeeTier {

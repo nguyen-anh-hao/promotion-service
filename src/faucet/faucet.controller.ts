@@ -12,10 +12,6 @@ interface RedeemBody {
   voucher_code?: string;
 }
 
-/**
- * Faucet / voucher endpoints: redeems promo codes for virtual capital or fee
- * discounts, and credits experience capital to an account.
- */
 @Controller()
 export class FaucetController {
   constructor(private readonly voucherService: VoucherService) {}
@@ -52,4 +48,3 @@ export class FaucetController {
     };
   }
 }
-
